@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subaru's Infinite Mondays — Time-Loop Mystery Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated Dark Fantasy Background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="bg-nebula"></div>
+    <div class="bg-stars"></div>
+    <div class="bg-rune-ring"></div>
+  </div>
+
+  <!-- Harmless Timeline Reset (Return by Death) Overlay -->
+  <div id="overlay-rewind" class="rewind-overlay hidden" role="alert" aria-live="assertive">
+    <div class="rewind-content">
+      <div class="clock-spinner">
+        <svg viewBox="0 0 120 120" class="clock-svg">
+          <circle cx="60" cy="60" r="54" class="clock-outer" />
+          <circle cx="60" cy="60" r="44" class="clock-inner" />
+          <line x1="60" y1="60" x2="60" y2="26" class="clock-hand-hour" />
+          <line x1="60" y1="60" x2="88" y2="60" class="clock-hand-min" />
+          <circle cx="60" cy="60" r="5" class="clock-center" />
+        </svg>
+      </div>
+      <h2 class="rewind-title">TIMELINE RESET</h2>
+      <p id="rewind-message" class="rewind-subtitle">Monday 8:00 AM — Again! Your Memory Fragments remain intact, but the timeline has shifted...</p>
+      <div class="rewind-badge" id="rewind-loop-count">LOOP #2</div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Persistent Top HUD (Hidden on Title Screen) -->
+  <header id="game-hud" class="hud hidden">
+    <div class="hud-left">
+      <div class="hud-brand" onclick="Game.showScreen('chapters')" title="Chapter Select">
+        <span class="brand-icon">⏳</span>
+        <div>
+          <div class="brand-title">INFINITE MONDAYS</div>
+          <div class="brand-player">Player: <strong id="hud-player-name">Subaru</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill">
+        <span class="stat-label">Chapter</span>
+        <span class="stat-value" id="hud-chapter">1/5</span>
+      </div>
+      <div class="stat-pill gold">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="hud-score">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Solved</span>
+        <span class="stat-value" id="hud-completed">0</span>
+      </div>
+      <div class="stat-pill purple">
+        <span class="stat-label">Loops</span>
+        <span class="stat-value" id="hud-loops">1</span>
+      </div>
+      <div class="stat-pill blue">
+        <span class="stat-label">Fragments</span>
+        <span class="stat-value" id="hud-fragments">0/8</span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn-icon" onclick="Game.openModal('inventory')" title="Memory Fragments">
+        🔮 <span>Fragments</span>
+      </button>
+      <button class="btn-icon" onclick="Game.openModal('trust')" title="Character Trust">
+        💜 <span>Trust</span>
+      </button>
+      <button class="btn-icon" onclick="Game.showScreen('chapters')" title="Chapter Select">
+        🗺️ <span>Chapters</span>
+      </button>
+      <button class="btn-icon" onclick="Game.openModal('tutorial')" title="How to Play">
+        ❓
+      </button>
+      <button class="btn-icon danger" onclick="Game.confirmRestart()" title="Restart / Main Menu">
+        ↺
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main class="app-container">
+
+    <!-- SCREEN 1: TITLE SCREEN -->
+    <section id="screen-title" class="screen active">
+      <div class="title-card glass-panel">
+        <div class="title-emblem">
+          <div class="emblem-glow"></div>
+          <span class="emblem-symbol">⏳</span>
+        </div>
+        <p class="title-eyebrow">CAMPUS GAME NIGHT EDITION • RE:ZERO INSPIRED MYSTERY</p>
+        <h1 class="game-title">SUBARU'S<br /><span>INFINITE MONDAYS</span></h1>
+        <p class="title-tagline">
+          Trapped in a hilarious, mysterious Monday time loop! Investigate clues, solve puzzles, earn your allies' trust, and collect Memory Fragments to finally reach Tuesday.
+        </p>
+
+        <div class="player-setup">
+          <label for="player-name-input" class="input-label">Enter Challenger Name (for Campus Leaderboard)</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="player-name-input"
+              maxlength="20"
+              placeholder="e.g., Natsuki Subaru"
+              autocomplete="off"
+            />
+            <button id="btn-start-new" class="btn btn-primary" onclick="Game.startNewGame()">
+              Start Loop ▶
+            </button>
+          </div>
+        </div>
+
+        <div id="continue-box" class="continue-box hidden">
+          <button class="btn btn-gold" onclick="Game.continueGame()">
+            Continue Saved Timeline (<span id="saved-player-label"></span> — Ch. <span id="saved-chapter-label"></span>)
+          </button>
+        </div>
+
+        <div class="title-footer-actions">
+          <button class="btn btn-secondary" onclick="Game.openModal('tutorial')">📖 How to Play (Tutorial)</button>
+          <button class="btn btn-secondary" onclick="Game.openModal('leaderboard')">🏆 Campus Scoreboard</button>
+        </div>
+
+        <div class="friendly-note">
+          ✨ No prior Re:Zero knowledge required • 100% puzzle, trivia &amp; comedy mystery
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: CHAPTER SELECTION -->
+    <section id="screen-chapters" class="screen">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">TIMELINE MAP</p>
+          <h2>Select Your Chapter</h2>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary" onclick="Game.openModal('leaderboard')">🏆 Leaderboard</button>
+          <button class="btn btn-secondary" onclick="Game.showScreen('title')">🏠 Main Menu</button>
+        </div>
+      </div>
+
+      <div id="chapter-grid" class="chapter-grid"></div>
+    </section>
+
+    <!-- SCREEN 3: GAMEPLAY STAGE -->
+    <section id="screen-game" class="screen">
+      <div class="game-stage-wrapper">
+        <div class="stage-topbar glass-panel">
+          <div class="stage-chapter-info">
+            <span id="stage-chapter-badge" class="badge-purple">CHAPTER 1</span>
+            <h3 id="stage-chapter-title">The Beginning of the Loop</h3>
+          </div>
+          <div class="stage-progress-wrap">
+            <span id="stage-step-text" class="step-text">Scene 1 of 4</span>
+            <div class="progress-bar">
+              <div id="stage-progress-fill" class="progress-fill" style="width: 25%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="dialogue-box" class="dialogue-box glass-panel">
+          <div id="dialogue-avatar" class="dialogue-avatar"></div>
+          <div class="dialogue-body">
+            <div class="dialogue-header">
+              <span id="dialogue-speaker" class="speaker-name">Natsuki Subaru</span>
+              <span id="dialogue-role" class="speaker-role">Time-Looping Student</span>
+            </div>
+            <p id="dialogue-text" class="dialogue-text"></p>
+          </div>
+        </div>
+
+        <div id="challenge-card" class="challenge-card glass-panel">
+          <div class="challenge-header">
+            <div>
+              <span id="challenge-type-tag" class="challenge-tag">OBSERVATION</span>
+              <h3 id="challenge-title">Challenge Title</h3>
+            </div>
+            <div class="challenge-tools">
+              <button id="btn-hint" class="btn btn-hint hidden" onclick="Game.useHint()">
+                💡 Hint (-15 pts)
+              </button>
+              <button id="btn-manual-rewind" class="btn btn-rewind hidden" onclick="Game.triggerTimelineReset('manual')" title="Reset this puzzle to try a new timeline variation">
+                ⏳ Reset Loop
+              </button>
+            </div>
+          </div>
+
+          <div id="challenge-instructions" class="instructions-banner hidden"></div>
+          <div id="hint-display" class="hint-box hidden"></div>
+          <div id="challenge-body" class="challenge-body"></div>
+          <div id="feedback-banner" class="feedback-banner hidden"></div>
+          <div id="challenge-footer" class="challenge-footer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: ENDING / COMPLETION SCREEN -->
+    <section id="screen-ending" class="screen">
+      <div class="ending-card glass-panel">
+        <div id="ending-emblem" class="ending-emblem">🌅</div>
+        <p id="ending-tag" class="eyebrow">TRUE ENDING UNLOCKED</p>
+        <h2 id="ending-title" class="ending-title">Dawn of the Golden Tuesday</h2>
+        <p id="ending-description" class="ending-description"></p>
+
+        <div class="ending-stats-grid">
+          <div class="end-stat">
+            <span>Final Score</span>
+            <strong id="end-score">0</strong>
+          </div>
+          <div class="end-stat">
+            <span>Challenges Cleared</span>
+            <strong id="end-completed">0</strong>
+          </div>
+          <div class="end-stat">
+            <span>Timeline Loops</span>
+            <strong id="end-loops">1</strong>
+          </div>
+          <div class="end-stat">
+            <span>Memory Fragments</span>
+            <strong id="end-fragments">8/8</strong>
+          </div>
+        </div>
+
+        <div class="ending-trust-section">
+          <h4>Final Character Trust Standings</h4>
+          <div id="ending-trust-grid" class="ending-trust-grid"></div>
+        </div>
+
+        <div class="ending-actions">
+          <button class="btn btn-gold" onclick="Game.openModal('leaderboard')">🏆 View Campus Scoreboard</button>
+          <button class="btn btn-primary" onclick="Game.nextPlayer()">🎮 Next Student / New Game</button>
+          <button class="btn btn-secondary" onclick="Game.showScreen('chapters')">🗺️ Replay Any Chapter</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: TUTORIAL -->
+  <div id="modal-tutorial" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>📖 How to Play — Game Night Guide</h3>
+        <button class="modal-close" onclick="Game.closeModals()">✕</button>
+      </div>
+      <div class="modal-body tutorial-grid">
+        <div class="tut-item">
+          <div class="tut-icon">⏳</div>
+          <div>
+            <h4>Harmless Timeline Resets</h4>
+            <p>Made a mistake on a puzzle? No worries! Subaru triggers a harmless <strong>Monday Reset</strong>. You keep your Memory Fragments, and the puzzle shifts into a fresh variation so you can outsmart it.</p>
+          </div>
+        </div>
+        <div class="tut-item">
+          <div class="tut-icon">🔮</div>
+          <div>
+            <h4>Collect Memory Fragments</h4>
+            <p>Completing challenges unlocks <strong>8 Memory Fragments</strong> stored in your Inventory. You will combine these clues to crack the Final Mystery in Chapter 5!</p>
+          </div>
+        </div>
+        <div class="tut-item">
+          <div class="tut-icon">💜</div>
+          <div>
+            <h4>Build Character Trust</h4>
+            <p>Your dialogue choices affect your bond with <strong>Emilia, Rem, Ram, Beatrice, and Roswaal</strong>. Higher trust unlocks the True Ending!</p>
+          </div>
+        </div>
+        <div class="tut-item">
+          <div class="tut-icon">💡</div>
+          <div>
+            <h4>Hints &amp; Scoring</h4>
+            <p>Earn points for solving trivia, riddles, hidden-clue scenes, ciphers, and memory tests. Stuck? Use a <strong>Hint</strong> for a small <strong>-15 pt</strong> penalty.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="Game.closeModals()">Got It — Let's Break the Loop!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MEMORY FRAGMENTS INVENTORY -->
+  <div id="modal-inventory" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>🔮 Memory Fragment Inventory</h3>
+        <button class="modal-close" onclick="Game.closeModals()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">Fragments persist across all Timeline Resets. Review them anytime to spot cross-chapter clues!</p>
+        <div id="inventory-grid" class="inventory-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHARACTER TRUST -->
+  <div id="modal-trust" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>💜 Character Trust &amp; Profiles</h3>
+        <button class="modal-close" onclick="Game.closeModals()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">New to Re:Zero? Here's who's who—and how much they currently trust Subaru!</p>
+        <div id="trust-list" class="trust-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CAMPUS LEADERBOARD -->
+  <div id="modal-leaderboard" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>🏆 Campus Game-Night Scoreboard</h3>
+        <button class="modal-close" onclick="Game.closeModals()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">Top loop-breakers from tonight's campus session (saved locally in this browser).</p>
+        <div id="leaderboard-table-wrap"></div>
+      </div>
+      <div class="modal-footer space-between">
+        <button class="btn btn-secondary btn-sm" onclick="Game.clearLeaderboard()">Clear Board</button>
+        <button class="btn btn-primary" onclick="Game.closeModals()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
